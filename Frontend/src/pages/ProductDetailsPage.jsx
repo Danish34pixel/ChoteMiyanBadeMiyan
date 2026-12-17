@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useCart } from '../cart/CartContext.jsx';
 import { ArrowLeft, ArrowUpRight, ImageOff, Minus, Plus, ShoppingBag } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -6,15 +7,12 @@ import { ErrorState, LoadingState } from '../components/Feedback.jsx';
 import ProductGrid from '../components/ProductGrid.jsx';
 import SectionHeading from '../components/SectionHeading.jsx';
 import { useCatalog } from '../hooks/use-catalog.js';
+import ProductAPlus from '../components/ProductAPlus.jsx';
+import Seo from '../components/Seo.jsx';
+import { breadcrumbSchema, graph, productSchema } from '../lib/schema.js';
+import { absoluteUrl, formatINR, truncate } from '../lib/site.js';
 
-function formatPrice(value) {
-  if (!Number.isFinite(Number(value))) return null;
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 2,
-  }).format(Number(value));
-}
+const formatPrice = formatINR;
 
 function imageUrl(image) {
   if (typeof image === 'string') return image;
@@ -28,6 +26,8 @@ export default function ProductDetailsPage() {
   const [variantId, setVariantId] = useState('');
   const [selectedImage, setSelectedImage] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const { addItem } = useCart();
+  const [justAdded, setJustAdded] = useState(false);
 
   const selectedVariant = useMemo(
     () => product?.variants?.find((variant) => variant._id === variantId) || product?.variants?.[0],
@@ -44,20 +44,48 @@ export default function ProductDetailsPage() {
     return <div className="page-shell inner-page"><LoadingState label="Loading product details" /></div>;
   }
   if (error) {
-    return <div className="page-shell inner-page"><ErrorState error={error} /></div>;
+    return <div className="page-shell inner-page"><Seo title="Product unavailable" description="This product could not be loaded." noindex /><ErrorState error={error} /></div>;
   }
   if (!product) {
     return <div className="page-shell inner-page"><ErrorState error={new Error('Product details are unavailable.')} /></div>;
   }
 
+  const productPath = `/products/${encodeURIComponent(product.slug)}`;
+  const productUrl = absoluteUrl(productPath);
+  const imageUrls = (product.images || []).map(imageUrl).filter(Boolean).map(absoluteUrl);
+  const crumbs = [
+    { name: 'Home', path: '/' },
+    { name: 'Products', path: '/products' },
+    ...(product.category?.slug ? [{ name: product.category.name, path: `/categories/${encodeURIComponent(product.category.slug)}` }] : []),
+    { name: product.name, path: productPath },
+  ];
+  const priceText = formatPrice(currentPrice);
+
   return (
     <>
+      <Seo
+        title={`${product.name}${product.category?.name ? ` – ${product.category.name}` : ''}`}
+        description={truncate(`${product.name}${priceText ? ` at ${priceText}` : ''}${originalPrice > currentPrice ? ` (${Math.round((1 - currentPrice / originalPrice) * 100)}% off)` : ''}. ${product.description || ''} ${available ? 'In stock' : 'Currently unavailable'} at Chote Miyan Bade Miya.`)}
+        path={productPath}
+        image={imageUrls[0]}
+        type="product"
+        jsonLd={graph(
+          productSchema(product, { price: currentPrice, available, images: imageUrls, url: productUrl }),
+          breadcrumbSchema(crumbs),
+        )}
+      />
       <div className="page-shell product-detail-page">
-        <div className="breadcrumb">
+        <nav className="breadcrumb" aria-label="Breadcrumb">
           <Link to="/products"><ArrowLeft size={14} /> All products</Link>
+          {product.category?.slug && (
+            <>
+              <span>/</span>
+              <Link to={`/categories/${encodeURIComponent(product.category.slug)}`}>{product.category.name}</Link>
+            </>
+          )}
           <span>/</span>
-          <strong>{product.name}</strong>
-        </div>
+          <strong aria-current="page">{product.name}</strong>
+        </nav>
         <div className="product-detail-layout">
           <div className="product-gallery">
             <div className="product-main-image">
@@ -69,6 +97,10 @@ export default function ProductDetailsPage() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.25 }}
+                  width="800"
+                  height="800"
+                  fetchPriority="high"
+                  decoding="async"
                 />
               ) : (
                 <div className="detail-image-placeholder">
@@ -115,7 +147,7 @@ export default function ProductDetailsPage() {
             )}
             <div className={`stock-status${available ? '' : ' stock-unavailable'}`}>
               <span className="stock-dot" />
-              {available ? 'Available' : 'Currently unavailable'}
+              {available ? 'Available' : 'Abhi khatam'}
               {available && <span className="stock-quantity">{stock} available</span>}
             </div>
             <p className="product-description">{product.description}</p>
@@ -172,23 +204,50 @@ export default function ProductDetailsPage() {
               <button
                 className="button button-dark add-to-bag"
                 type="button"
-                disabled
-                title="Cart functionality will be available in a later phase"
+                disabled={!available}
+                onClick={() => {
+                  addItem(
+                    {
+                      productId: product._id,
+                      variantId: selectedVariant?._id || null,
+                      slug: product.slug,
+                      name: product.name,
+                      image: imageUrl(activeImage) || '',
+                      attributes: selectedVariant?.attributes || {},
+                      unitPrice: currentPrice,
+                    },
+                    quantity,
+                  );
+                  setJustAdded(true);
+                  setTimeout(() => setJustAdded(false), 4000);
+                }}
               >
-                <ShoppingBag size={18} /> Add to bag <span>Coming soon</span>
+                <ShoppingBag size={18} /> {available ? 'Add to bag' : 'Out of stock'}
               </button>
             </div>
-            <p className="cart-note">Cart functionality is being prepared for a future update.</p>
+            {justAdded && (
+              <p className="cart-note cart-added" role="status">
+                Added to your bag. <Link to="/cart">View bag</Link> · <Link to="/checkout">Checkout</Link>
+              </p>
+            )}
+            <p className="cart-note">Cheez aaye tab paisa do. Cash on Delivery.</p>
             <div className="product-meta">
               {product.sku && <span>SKU <strong>{product.sku}</strong></span>}
               {product.subcategory?.name && <span>Collection <strong>{product.subcategory.name}</strong></span>}
             </div>
             <Link className="detail-back-link" to="/products">
-              Continue exploring <ArrowUpRight size={15} />
+              Aur dekho <ArrowUpRight size={15} />
             </Link>
           </div>
         </div>
       </div>
+      <ProductAPlus
+        product={product}
+        price={currentPrice}
+        originalPrice={originalPrice}
+        stock={stock}
+        variant={selectedVariant}
+      />
       {product.category?.slug && (
         <RelatedProducts category={product.category.slug} currentSlug={product.slug} />
       )}
@@ -204,7 +263,7 @@ function RelatedProducts({ category, currentSlug }) {
   if (!loading && !error && !products.length) return null;
   return (
     <section className="page-shell home-section related-section">
-      <SectionHeading eyebrow="MORE TO EXPLORE" title="You might also like" action="View collection" to={`/categories/${encodeURIComponent(category)}`} />
+      <SectionHeading eyebrow="और देखो" title="Ye bhi pasand aayega" action="Poora collection" to={`/categories/${encodeURIComponent(category)}`} />
       {loading ? <LoadingState label="Finding similar products" /> : error ? <ErrorState error={error} /> : <ProductGrid products={products} />}
     </section>
   );

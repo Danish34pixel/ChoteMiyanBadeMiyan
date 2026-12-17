@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { ArrowRight, LogOut, Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
+import { ArrowRight, LogOut, Menu, PackageCheck, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import Brand from './Brand.jsx';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { useCart } from '../cart/CartContext.jsx';
 
 const navigation = [
   { label: 'Home', to: '/' },
@@ -16,6 +17,7 @@ export default function SiteHeader() {
   const [logoutError, setLogoutError] = useState('');
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const { count } = useCart();
 
   function submitSearch(event) {
     event.preventDefault();
@@ -53,6 +55,23 @@ export default function SiteHeader() {
           {menuOpen ? <X size={21} /> : <Menu size={21} />}
         </button>
         <Brand />
+        <nav className={`main-nav${menuOpen ? ' main-nav-open' : ''}`} aria-label="Main navigation">
+          <div className="nav-inner">
+            {navigation.map((item) => (
+              <NavLink
+                key={item.to}
+                end={item.to === '/'}
+                to={item.to}
+                onClick={() => setMenuOpen(false)}
+              >
+                {item.label}
+              </NavLink>
+            ))}
+            <Link className="nav-deal-link" to="/products?featured=true">
+              Curated picks <span>✦</span>
+            </Link>
+          </div>
+        </nav>
         <form className="search-form" role="search" onSubmit={submitSearch}>
           <Search size={18} aria-hidden="true" />
           <input
@@ -83,37 +102,21 @@ export default function SiteHeader() {
               <span>Account</span>
             </Link>
           )}
-          <button
-            className="header-action"
-            type="button"
-            title="Cart features are not available yet"
-            disabled
-          >
+          {user?.role === 'customer' && (
+            <Link className="header-action" to="/orders">
+              <PackageCheck size={20} strokeWidth={1.7} />
+              <span>Orders</span>
+            </Link>
+          )}
+          <Link className="header-action" to="/cart" aria-label={`Bag, ${count} item${count === 1 ? '' : 's'}`}>
             <span className="bag-icon">
               <ShoppingBag size={20} strokeWidth={1.7} />
-              <span className="bag-count">0</span>
+              <span className="bag-count">{count}</span>
             </span>
             <span>Bag</span>
-          </button>
-        </div>
-      </div>
-      <nav className={`main-nav${menuOpen ? ' main-nav-open' : ''}`} aria-label="Main navigation">
-        <div className="page-shell nav-inner">
-          {navigation.map((item) => (
-            <NavLink
-              key={item.to}
-              end={item.to === '/'}
-              to={item.to}
-              onClick={() => setMenuOpen(false)}
-            >
-              {item.label}
-            </NavLink>
-          ))}
-          <Link className="nav-deal-link" to="/products?featured=true">
-            Curated picks <span>✦</span>
           </Link>
         </div>
-      </nav>
+      </div>
       {logoutError && <p className="header-auth-error" role="alert">{logoutError}</p>}
     </header>
   );

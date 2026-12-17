@@ -5,7 +5,7 @@ Backend foundation for a multi-category e-commerce platform, built as a JavaScri
 ## Getting started
 
 1. Use Node.js 20 or newer.
-2. Copy `.env.example` to `.env`, set a valid `MONGODB_URI`, and generate `AUTH_SECRET` as described below. For local development without SMS credentials, explicitly set `OTP_DEV_MODE=true`. In production, set `CORS_ORIGINS` to exact frontend origins, set MSG91 credentials, and keep `OTP_DEV_MODE=false`.
+2. Copy `.env.example` to `.env`, set a valid `MONGODB_URI`, and generate `AUTH_SECRET` as described below. For local development without SMS credentials, explicitly set `OTP_DEV_MODE=true`. In production, set `CORS_ORIGINS` to exact frontend origins (for this Vercel deployment: `https://chote-miyan-bade-miyan.vercel.app`), set MSG91 credentials, and keep `OTP_DEV_MODE=false`. Add `CORS_ORIGINS` in the Render backend service's Environment settings and redeploy/restart the backend.
 3. Install dependencies with `npm install`.
 4. Start the server with `npm start` or use `npm run dev` during development. The HTTP server starts only after MongoDB connects.
 

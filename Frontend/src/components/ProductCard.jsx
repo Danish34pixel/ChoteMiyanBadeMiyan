@@ -33,7 +33,7 @@ export default function ProductCard({ product, index = 0 }) {
         aria-label={`View ${product.name}`}
       >
         {image?.url ? (
-          <img src={image.url} alt={image.alt || product.name} loading="lazy" />
+          <img src={image.url} alt={image.alt || product.name} width="600" height="600" loading="lazy" decoding="async" />
         ) : (
           <span className="image-placeholder">
             <ImageOff size={23} strokeWidth={1.5} />

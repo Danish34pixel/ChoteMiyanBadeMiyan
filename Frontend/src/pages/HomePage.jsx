@@ -7,15 +7,40 @@ import ProductGrid from '../components/ProductGrid.jsx';
 import SectionHeading from '../components/SectionHeading.jsx';
 import { useCatalog } from '../hooks/use-catalog.js';
 import { queryString } from '../lib/api.js';
+import HomeContent from '../components/HomeContent.jsx';
+import Seo from '../components/Seo.jsx';
+import { STORE_FAQS } from '../content/faqs.js';
+import { faqSchema, graph } from '../lib/schema.js';
 
 const categoryPath = `/categories${queryString({ limit: 100 })}`;
 const featuredPath = `/products${queryString({ featured: true, limit: 4, sort: 'newest' })}`;
 const latestPath = `/products${queryString({ limit: 4, sort: 'newest' })}`;
 
+const TICKER = [
+  'दो मियां, ढेर सारी खुशियां',
+  'Cash on Delivery',
+  'Roz ki cheezein, thodi extra khushi',
+  'Daam saaf, stock sach',
+  'छोटे मियां बड़े मियां',
+];
+
+function Ticker() {
+  const row = TICKER.flatMap((text) => [text, '✳']);
+  return (
+    <div className="ticker" aria-hidden="true">
+      <div className="ticker-track">
+        {[0, 1].map((n) => (
+          <span key={n}>{row.map((t, i) => <i key={i} className={t === '✳' ? 'ticker-star' : ''}>{t}</i>)}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function ProductSection({ title, eyebrow, to, result, error, loading }) {
   return (
     <section className="page-shell home-section">
-      <SectionHeading eyebrow={eyebrow} title={title} action="View all" to={to} />
+      <SectionHeading eyebrow={eyebrow} title={title} action="Sab dekho" to={to} />
       {loading ? (
         <LoadingState label={`Loading ${title.toLowerCase()}`} />
       ) : error ? (
@@ -31,9 +56,20 @@ export default function HomePage() {
   const categories = useCatalog(categoryPath);
   const featured = useCatalog(featuredPath);
   const latest = useCatalog(latestPath);
+  const featuredIds = new Set((featured.data?.products || []).map((p) => p._id || p.slug));
+  const latestFresh = latest.data
+    ? { ...latest.data, products: (latest.data.products || []).filter((p) => !featuredIds.has(p._id || p.slug)) }
+    : latest.data;
+  const showLatest = latest.loading || latest.error || (latestFresh?.products?.length ?? 0) > 0;
 
   return (
     <>
+      <Seo
+        title="Chote Miyan Bade Miya | छोटे मियां बड़े मियां – The Good Finds Store"
+        description="Shop everyday finds at Chote Miyan Bade Miya (छोटे मियां बड़े मियां): curated multi-category collections, clear INR pricing with real discounts and live stock status."
+        path="/"
+        jsonLd={graph(faqSchema(STORE_FAQS.slice(0, 4)))}
+      />
       <section className="brand-hero">
         <div className="brand-hero-grain" aria-hidden="true" />
         <span className="brand-hero-orbit brand-hero-orbit-one" aria-hidden="true" />
@@ -47,7 +83,7 @@ export default function HomePage() {
           >
             <span className="hero-kicker"><Sparkles size={14} /> छोटे मियां बड़े मियां <i>·</i> THE GOOD FINDS STORE</span>
             <h1>Everyday finds.<br /><span>A little extra magic.</span></h1>
-            <p>A growing collection for curious minds and everyday moments. Come in, take a look around.</p>
+            <p>Roz ki kaam ki cheezein, thodi extra khushi ke saath. Aao, ghoom ke dekho.</p>
             <div className="hero-actions">
               <Link className="button button-copper" to="/products">
                 Shop the collection <ArrowUpRight size={17} />
@@ -77,8 +113,10 @@ export default function HomePage() {
         <div className="hero-bottom-line"><span /></div>
       </section>
 
+      <Ticker />
+
       <section className="page-shell home-section category-section">
-        <SectionHeading eyebrow="FIND YOUR CORNER" title="Shop by category" action="All categories" to="/categories" />
+        <SectionHeading eyebrow="अपना कोना" title="Category se dhoondo" action="Saari categories" to="/categories" />
         {categories.loading ? (
           <LoadingState label="Finding categories" />
         ) : categories.error ? (
@@ -90,48 +128,36 @@ export default function HomePage() {
             ))}
           </div>
         ) : (
-          <EmptyState title="Categories are on their way" description="Check back when the collection is ready." />
+          <EmptyState title="Categories aa rahi hain" description="Thodi der baad wapas aana." />
         )}
       </section>
 
       <ProductSection
-        eyebrow="HANDPICKED FOR YOU"
-        title="Featured finds"
+        eyebrow="हमारी पसंद"
+        title="Humari pasand"
         to="/products?featured=true"
         result={featured.data}
         error={featured.error}
         loading={featured.loading}
       />
 
-      <section className="deal-placeholder">
-        <div className="page-shell deal-placeholder-inner">
-          <div className="deal-sunburst" aria-hidden="true">✳</div>
-          <div>
-            <span className="eyebrow">बंपर ऑफर <i>·</i> THE BIG LITTLE DEAL</span>
-            <h2>Something special is on its way.</h2>
-            <p>Today’s Deal is being prepared. No active offer just yet.</p>
-          </div>
-          <div className="deal-countdown-preview" aria-label="Countdown preview, not active">
-            <span>COUNTDOWN PREVIEW</span>
-            <strong>-- <i>:</i> -- <i>:</i> --</strong>
-            <small>NOT ACTIVE</small>
-          </div>
-        </div>
-      </section>
+      {showLatest && (
+        <ProductSection
+          eyebrow="नया माल"
+          title="Abhi abhi aaya"
+          to="/products?sort=newest"
+          result={latestFresh}
+          error={latest.error}
+          loading={latest.loading}
+        />
+      )}
 
-      <ProductSection
-        eyebrow="FRESH ON THE SHELVES"
-        title="Latest arrivals"
-        to="/products?sort=newest"
-        result={latest.data}
-        error={latest.error}
-        loading={latest.loading}
-      />
+      <HomeContent />
 
       <section className="closing-note page-shell">
         <span className="eyebrow">CHOTE MIYAN BADE MIYA</span>
-        <p>Small discoveries can make a day.</p>
-        <Link to="/products">See what’s here <ArrowUpRight size={16} /></Link>
+        <p>Kuch chhota mil jaye, to din ban jaata hai.</p>
+        <Link to="/products">Dekh ke aao <ArrowUpRight size={16} /></Link>
       </section>
     </>
   );

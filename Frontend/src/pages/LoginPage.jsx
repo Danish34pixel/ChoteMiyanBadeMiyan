@@ -14,7 +14,7 @@ export default function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  if (user) return <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace />;
+  if (user) return <Navigate to={user.role === 'admin' ? '/admin' : location.state?.from?.pathname || '/'} replace />;
 
   async function submit(event) {
     event.preventDefault();

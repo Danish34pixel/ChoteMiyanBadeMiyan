@@ -8,6 +8,7 @@ import {
   LogOut,
   Menu,
   Package,
+  ReceiptText,
   Tags,
   X,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ const navigation = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/categories', label: 'Categories', icon: Tags },
+  { to: '/admin/orders', label: 'Orders', icon: ReceiptText },
 ];
 
 export default function AdminLayout() {

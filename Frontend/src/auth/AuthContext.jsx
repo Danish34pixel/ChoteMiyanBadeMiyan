@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -9,9 +10,30 @@ import {
 import { apiRequest } from '../lib/api.js';
 
 const AuthContext = createContext(null);
+const SESSION_KEY = 'cmbm.session.v1';
+
+// Kept in sessionStorage so a page refresh doesn't sign the user out; it is
+// cleared when the tab closes and on sign-out.
+function loadSession() {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+    return stored?.user && stored.refreshToken ? stored : null;
+  } catch {
+    return null;
+  }
+}
 
 export function AuthProvider({ children }) {
-  const [session, setSession] = useState(null);
+  const [session, setSession] = useState(loadSession);
+
+  useEffect(() => {
+    try {
+      if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      else sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* storage unavailable: session lives in memory only */
+    }
+  }, [session]);
   const sessionRef = useRef(session);
   sessionRef.current = session;
 
@@ -55,11 +77,11 @@ export function AuthProvider({ children }) {
     return user;
   }, []);
 
-  const adminRequest = useCallback(
+  const authRequest = useCallback(
     async (path, options = {}) => {
       const currentSession = sessionRef.current;
-      if (currentSession?.user?.role !== 'admin') {
-        throw new Error('An authorized admin session is required.');
+      if (!currentSession) {
+        throw new Error('Please sign in to continue.');
       }
 
       try {
@@ -96,6 +118,16 @@ export function AuthProvider({ children }) {
     [],
   );
 
+  const adminRequest = useCallback(
+    async (path, options = {}) => {
+      if (sessionRef.current?.user?.role !== 'admin') {
+        throw new Error('An authorized admin session is required.');
+      }
+      return authRequest(path, options);
+    },
+    [authRequest],
+  );
+
   const logout = useCallback(async () => {
     if (!session) return;
 
@@ -126,8 +158,9 @@ export function AuthProvider({ children }) {
       adminLogin,
       logout,
       adminRequest,
+      authRequest,
     }),
-    [session, login, adminLogin, logout, adminRequest],
+    [session, login, adminLogin, logout, adminRequest, authRequest],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

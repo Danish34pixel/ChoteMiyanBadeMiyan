@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /login
+Disallow: /signup
+Disallow: /search
+Disallow: /cart
+Disallow: /checkout
+Disallow: /orders
+
+Sitemap: https://chote-miyan-bade-miyan.vercel.app/sitemap.xml

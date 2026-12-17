@@ -5,12 +5,20 @@ import { EmptyState, ErrorState, LoadingState } from '../components/Feedback.jsx
 import SectionHeading from '../components/SectionHeading.jsx';
 import { useCatalog } from '../hooks/use-catalog.js';
 import { queryString } from '../lib/api.js';
+import Seo from '../components/Seo.jsx';
+import { breadcrumbSchema, graph } from '../lib/schema.js';
 
 export default function CategoriesPage() {
   const { data, loading, error } = useCatalog(`/categories${queryString({ limit: 100 })}`);
 
   return (
     <div className="page-shell inner-page">
+      <Seo
+        title="Shop by Category"
+        description="Browse every Chote Miyan Bade Miya collection. Pick a category to explore curated products with clear INR pricing and live stock status."
+        path="/categories"
+        jsonLd={graph(breadcrumbSchema([{ name: 'Home', path: '/' }, { name: 'Categories', path: '/categories' }]))}
+      />
       <div className="page-intro">
         <span className="eyebrow">A PLACE FOR EVERY INTEREST</span>
         <h1>Find your kind of <span>something.</span></h1>

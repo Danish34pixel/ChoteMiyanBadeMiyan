@@ -6,6 +6,7 @@ import Pagination from '../components/Pagination.jsx';
 import ProductGrid from '../components/ProductGrid.jsx';
 import { useCatalog } from '../hooks/use-catalog.js';
 import { queryString } from '../lib/api.js';
+import Seo from '../components/Seo.jsx';
 
 const PAGE_LIMIT = 12;
 
@@ -107,8 +108,19 @@ export default function ProductListingPage({
     navigate(`${location.pathname}${next.size ? `?${next}` : ''}`);
   }
 
+  const hasFilters = Boolean(q || minPriceParam || maxPriceParam || featured || bestseller || (!categorySlug && category));
+  const seo = categorySlug ? null : (
+    <Seo
+      title={searchMode ? 'Search' : 'All Products'}
+      description="Browse the full Chote Miyan Bade Miya catalog: everyday finds across categories with clear INR pricing, real discounts and live stock status."
+      path={page > 1 && !hasFilters ? `/products?page=${page}` : '/products'}
+      noindex={searchMode || hasFilters}
+    />
+  );
+
   return (
     <div className="page-shell inner-page listing-page">
+      {seo}
       <div className="breadcrumb"><span>{searchMode ? 'Search' : 'Shop'}</span><span>/</span><strong>{title}</strong></div>
       <div className="listing-heading">
         <div className="page-intro page-intro-compact">

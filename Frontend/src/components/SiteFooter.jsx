@@ -8,7 +8,7 @@ export default function SiteFooter() {
       <div className="page-shell footer-grid">
         <div className="footer-brand-block">
           <Brand footer />
-          <p>A considered collection, ready to be explored.</p>
+          <p>दो मियां, ढेर सारी खुशियां.</p>
         </div>
         <div className="footer-links">
           <h2>Explore</h2>
@@ -18,14 +18,15 @@ export default function SiteFooter() {
         </div>
         <div className="footer-links">
           <h2>Information</h2>
-          <span>About us</span>
-          <span>Contact</span>
-          <span>Privacy policy</span>
-          <span>Terms &amp; conditions</span>
+          <Link to="/about">About us</Link>
+          <Link to="/faq">FAQ</Link>
+          <Link to="/contact">Contact</Link>
+          <Link to="/privacy-policy">Privacy policy</Link>
+          <Link to="/terms-and-conditions">Terms &amp; conditions</Link>
         </div>
         <div className="footer-note">
           <span className="eyebrow">A NOTE FROM US</span>
-          <p>Everyday discoveries, with a little more character.</p>
+          <p>Chhoti cheez, badi khushi.</p>
           <ArrowUpRight size={19} aria-hidden="true" />
         </div>
       </div>
@@ -42,7 +43,7 @@ export default function SiteFooter() {
       </div>
       <div className="page-shell footer-bottom">
         <span>© {new Date().getFullYear()} Chote Miyan Bade Miya</span>
-        <span>Made for discovery</span>
+        <span>Dil se banaya hua</span>
       </div>
     </footer>
   );
